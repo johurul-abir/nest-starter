@@ -1,0 +1,75 @@
+generator client {
+  provider        = "prisma-client-js"
+}
+
+datasource db {
+  provider        = "postgresql"
+}
+
+model User {
+  id           String  @id @default(uuid())
+  name         String
+  phone        String? @unique
+  email        String? @unique
+  password     String
+  role         Role    @default(USER)
+  refreshToken String?
+  accessToken  String?
+  otp          String?
+  isVerified   Boolean @default(false)
+  smtps       SmtpConfig[]
+  tag         Tag[]
+  campaign    Campaign[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Step 2: SMTPs & Gmail APIs
+model SmtpConfig {
+  id           String   @id @default(uuid())
+  provider     String   // e.g., "Gmail", "SMTP"
+  host         String
+  port         Int
+  username     String
+  password     String   // Should be encrypted
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+
+  @@map("smtpsConfigs")
+}
+
+model Tag {
+  id        String   @id @default(uuid())
+  key       String
+  value     String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("tags")
+}
+
+model EmailLog {
+  id          String   @id @default(uuid())
+  recipient   String
+  subject     String
+  status      String   // "PENDING", "SENT", "FAILED"
+  errorMessage String?
+  sentAt      DateTime @default(now())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+}
+
+model Campaign {
+  id        String     @id @default(uuid())
+  name      String?
+  logs      EmailLog[]
+  userId    String
+  user      User       @relation(fields: [userId], references: [id])
+}
+
+enum Role {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
